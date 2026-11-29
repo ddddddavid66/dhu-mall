@@ -23,7 +23,10 @@ post('http://127.0.0.1:18080/api/v1/seller/offers',dict(bookId='1',price='29.90'
 query = 'query($id:ID!){queryTrace(traceId:$id){spans{serviceCode endpointName segmentId spanId parentSpanId refs{parentSegmentId parentSpanId}}}}'
 deadline = time.monotonic()+100
 while time.monotonic()<deadline:
-    result = post('http://127.0.0.1:18090/graphql',dict(query=query,variables={'id':trace_id}))
+    try:result = post('http://127.0.0.1:18090/graphql',dict(query=query,variables={'id':trace_id}))
+    except OSError:
+        time.sleep(2)
+        continue
     assert 'errors' not in result,result
     spans = result['data']['queryTrace']['spans']
     services = {span['serviceCode'] for span in spans}

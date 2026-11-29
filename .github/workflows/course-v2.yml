@@ -102,6 +102,7 @@ jobs:
         if: always()
         with:
           name: course-v2-test-results
+          include-hidden-files: true
           path: |
             course-v2/backend/target/surefire-reports
             course-v2/.runtime/*result.json

@@ -34,10 +34,10 @@ services:
       SW_STORAGE_ES_CLUSTER_NODES: elasticsearch:9200
       SW_NAMESPACE: course-sw
       SW_CORE_RECORD_DATA_TTL: '2'
-      JAVA_OPTS: -Xms256m -Xmx512m
+      JAVA_OPTS: -Xms512m -Xmx1024m -XX:ActiveProcessorCount=2
     depends_on: [elasticsearch]
     networks: [course]
-    mem_limit: 768m
+    mem_limit: 1792m
   skywalking:
     image: apache/skywalking-ui:10.2.0
     environment:
