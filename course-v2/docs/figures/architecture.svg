@@ -10,7 +10,8 @@
 <g fill="#f7f7f4" stroke="#68736c" stroke-width="2"><rect x="30" y="490" width="330" height="90" rx="8"/><rect x="435" y="490" width="330" height="90" rx="8"/><rect x="840" y="490" width="330" height="90" rx="8"/><rect x="30" y="680" width="330" height="90" rx="8"/><rect x="435" y="680" width="330" height="90" rx="8"/><rect x="840" y="680" width="330" height="90" rx="8"/></g>
 <text x="195" y="526">Redis</text><text x="195" y="558">Sessions Limits Cache</text><text x="600" y="526">RabbitMQ</text><text x="600" y="558">Outbox Retry Dead letters</text><text x="1005" y="526">MySQL</text><text x="1005" y="558">Three isolated schemas</text>
 <text x="195" y="718">Elasticsearch</text><text x="195" y="750">Versioned projection</text><text x="600" y="718">Fn and Python</text><text x="600" y="750">Thumbnail function</text><text x="1005" y="718">HDFS and YARN</text><text x="1005" y="750">Daily sales MapReduce</text>
-<g fill="none" stroke="#47695f" stroke-width="3" marker-end="url(#arrow)"><path d="M195 405 V490"/><path d="M600 405 V490"/><path d="M1005 405 V490"/><path d="M600 580 V680"/><path d="M540 580 V620 H195 V680"/><path d="M1005 580 V680"/></g>
+<g fill="none" stroke="#47695f" stroke-width="3" marker-end="url(#arrow)"><path d="M195 405 V490"/><path d="M600 405 V490"/><path d="M1005 405 V490"/><path d="M600 580 V680"/><path d="M540 580 V620 H195 V680"/><path d="M1170 355 H1190 V650 H1005 V680"/></g>
+<text x="640" y="646" font-size="18">Catalog worker</text><text x="1010" y="639" font-size="18">HTTP snapshot</text>
 <rect x="100" y="850" width="1000" height="100" rx="8" fill="#edf4f1" stroke="#47695f" stroke-width="2"/>
 <text x="600" y="890">Docker Compose and Ansible</text><text x="600" y="928">GitHub Actions SkyWalking Prometheus Grafana</text>
 </g></svg>

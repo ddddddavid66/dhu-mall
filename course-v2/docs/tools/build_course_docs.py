@@ -17,6 +17,7 @@ out=root/'deliverables';out.mkdir(exist_ok=True)
 parser=argparse.ArgumentParser()
 parser.add_argument('--reference',type=Path)
 parser.add_argument('--final',action='store_true')
+parser.add_argument('--only',choices=['01','02','03'])
 args=parser.parse_args()
 date=datetime.now(timezone(timedelta(hours=8))).date().isoformat()
 
@@ -59,6 +60,7 @@ def heading(doc,text,level=1):
     for run in p.runs:set_font(run,16 if level==1 else 13,True,'000000')
     p.paragraph_format.space_before=Pt(13);p.paragraph_format.space_after=Pt(7)
     p.paragraph_format.keep_with_next=True
+    p.paragraph_format.page_break_before=False
 
 
 def table(doc,headers,rows,widths):
@@ -80,6 +82,7 @@ def table(doc,headers,rows,widths):
             properties.append(margins)
             for p in cell.paragraphs:
                 p.paragraph_format.space_after=Pt(3);p.paragraph_format.space_before=Pt(2);p.paragraph_format.line_spacing=1.12
+                p.paragraph_format.keep_with_next=row_index==0
                 if column==0 and widths[column]<1:p.alignment=WD_ALIGN_PARAGRAPH.CENTER
                 for run in p.runs:set_font(run,10.5,row_index==0,'FFFFFF' if row_index==0 else '202520')
     paragraph(doc,'')
@@ -114,6 +117,14 @@ def create(title,summary):
     doc.core_properties.title=title;doc.core_properties.author='阅集课程项目';doc.core_properties.subject='课程新版 登录 买书 卖书及17项技术实现'
     doc.core_properties.comments='代码版本 '+sha+'；实际结果从本机验证记录读取。'
     return doc
+
+
+def save(doc,name):
+    if args.only and not name.startswith(args.only):return
+    # 部分默认模板在添加Title时附加直接边框，再次清除后才保存。
+    for border in list(doc.element.xpath('.//w:pBdr')):border.getparent().remove(border)
+    for border in list(doc.styles.element.xpath('.//w:pBdr')):border.getparent().remove(border)
+    doc.save(out/name)
 
 
 tech=[
@@ -162,9 +173,9 @@ table(doc,['编号','要求','验证方式'],[('NFR01','禁止跨服务直接查
 heading(doc,'5 技术覆盖与验收追踪')
 table(doc,['项','技术','场景用途','验收入口'],tech,[.35,1.55,2.75,2.15])
 heading(doc,'6 实施计划与风险')
-paragraph(doc,'阶段一保留旧商城并建立独立基线；阶段二实现认证、图书、交易及直接购买；阶段三接入搜索、异步封面和销量批处理；阶段四完成链路、指标、告警及可信分支CI/CD；阶段五汇总运行证据、文档和可执行交付。新增功能以本规格及接口边界为准，变更同时更新验收记录。')
-paragraph(doc,'主要风险为单机资源不足、启动发现缓存尚未就绪、搜索投影短暂落后、异步任务中断以及报表重跑污染。对应措施为维护窗口切换、入站和出站只读就绪检查、实时下单校验、任务租约和Outbox恢复、来源隔离及分区事务替换。持续性能压测、多机集群和生产支付不在本轮验收范围。')
-doc.save(out/'01-需求规格说明书.docx')
+paragraph(doc,'按旧商城保留、新版业务、异步与批处理、观测与CI/CD、文档交付五阶段实施。每阶段以本规格、接口和验收记录作为变更基线。')
+paragraph(doc,'单机资源通过维护窗口控制；启动等待入站与出站发现就绪；下单核对实时价格和库存；异步使用租约和Outbox恢复；报表来源隔离并事务替换分区。持续性能、多机集群及生产支付未纳入验收。')
+save(doc,'01-需求规格说明书.docx')
 
 doc=create('阅集商城系统设计与安装使用手册','本文说明课程新版的概要设计、详细设计、数据归属、接口契约、编码规范以及本机安装和使用方式。订单与库存留在交易服务的同一本地事务，搜索与图片处理使用异步投影；Hadoop和Fn承担可单独演示的真实处理任务。')
 heading(doc,'1 总体架构')
@@ -203,7 +214,7 @@ paragraph(doc,'买家按登录、找书、购买、确认下单、模拟付款�
 heading(doc,'9 CI/CD与维护')
 paragraph(doc,'工作流只对本仓库course/v2-17可信push运行本机部署。托管CI编译、运行协议和业务测试、验证真实Fn与YARN、检查覆盖率并发布五个镜像；本机WSL runner校验仓库、分支、提交SHA和digest，Ansible生成实际使用配置并检查就绪，最后真实调用候选函数。失败时尝试恢复前一配置与函数镜像。')
 paragraph(doc,'部署与回滚均保留数据库卷；新增迁移需向前兼容，镜像回退不自动删除迁移。数据备份、恢复及后续变更应记录批次、提交和验证结果。本轮不是多机生产集群，未调用真实资金渠道。')
-doc.save(out/'02-系统设计与安装使用手册.docx')
+save(doc,'02-系统设计与安装使用手册.docx')
 
 doc=create('阅集商城测试计划与测试报告','本报告记录课程新版的测试范围、方法、实际运行结果和可复查证据。测试针对独立新版环境，旧商城历史测试不纳入统计；中断、未执行和未通过项目不作为成功结果。代码版本为'+sha+'。')
 heading(doc,'1 环境与测试策略')
@@ -217,6 +228,9 @@ heading(doc,'3 分支覆盖率')
 rows=[(item['name'].rsplit('/',1)[-1],item['covered'],item['missed']) for item in coverage.get('classes',[])]
 table(doc,['类','覆盖分支','未覆盖分支'],rows,[4.3,1.25,1.25])
 paragraph(doc,'业务和异步处理合计覆盖'+str(coverage.get('covered','待验证'))+'个、未覆盖'+str(coverage.get('missed','待验证'))+'个分支，覆盖率'+format(coverage.get('ratio',0)*100,'.3f')+'%。范围为所有业务Service、认证Support及EventWorker。JaCoCo从三个实际进程采集，保留原始exec、XML和HTML报告；Controller、配置和请求日志不纳入业务分支分母。')
+hosted_coverage=record('ci-tests-final/.runtime/coverage-result.json')
+if hosted_coverage.get('status')=='PASSED':
+    paragraph(doc,'独立托管CI同一业务范围覆盖'+str(hosted_coverage['covered'])+'/'+str(hosted_coverage['covered']+hosted_coverage['missed'])+'个分支，为'+format(hosted_coverage['ratio']*100,'.3f')+'%。本机与托管环境分别留存结果；并发与重试执行路径不同，计数不混合。')
 heading(doc,'4 缺陷与修复复测')
 table(doc,['问题','修复与复测'],[('启动时交易发现尚未就绪却返回400','补入交易到图书只读就绪检查，服务不可用返回503；90项回归通过'),('恢复测试复用耗尽库存','每次创建独立商品，核心16项及浏览器复测通过'),('Fn IOFS与旧Nginx地址导致失败','修正共享IOFS及Docker DNS；封面和HTTPS闭环通过'),('刷新令牌重放未撤销当前族','增加旋转与重放撤销；协议测试验证旧新令牌失效'),('代码检查发现异步任务中断及死信缺口','过期任务恢复扫描，终态与死信Outbox同事务；故障注入通过'),('报表只更新现有分组会残留旧数据','日期分区完整替换，空结果清除，内容摘要和批次锁；52项通过'),('Windows PowerShell脚本目标名为空','UTF8 BOM及严格模式；5.1和7只读路径检查通过'),('套接字导致Docker引擎无法启动','备份故障通信目录，WSL原子改名恢复；卷保留，业务与函数复测通过')],[2.1,4.7])
 heading(doc,'5 报表与观测页面证据')
@@ -227,11 +241,11 @@ heading(doc,'6 复核命令与结论')
 for command in ['python scripts/wait-ready.py','python scripts/verify-contracts.py','python scripts/verify-reports.py','python scripts/verify-events.py','python scripts/smoke-core.py','python scripts/verify-cover.py','python scripts/coverage.py','python scripts/verify-faas.py','python scripts/verify-tracing.py','python scripts/verify-observe.py','python scripts/demo-batch.py']:
     paragraph(doc,command)
 paragraph(doc,'用例之间共享演示账号，执行时遵守每分钟登录与写入限流；完整验证顺序见CI工作流。告警测试及批处理会进入短暂维护窗口。持续压力与P95测试、多机故障、真实支付、真实物流及生产环境未执行，不报告这些项目通过。')
-paragraph(doc,'当前CI/CD状态为'+ci.get('status','待完成')+'。运行链接 '+ci.get('url','')+'。所有通过项均有独立结果文件；最终交付包保留代码版本、镜像清单、已筛选证据及文档。CI/CD成功且文档渲染检查完成后形成最终交接版本。')
+paragraph(doc,'当前CI/CD状态为'+ci.get('status','待完成')+'。运行链接 '+ci.get('url','')+'。所有通过项均有独立结果文件；交付包保留代码版本、镜像清单、已筛选证据及文档，文档另行渲染检查。')
 heading(doc,'7 AI使用与责任记录')
 paragraph(doc,'本项目使用Codex辅助需求梳理、代码与文档生成以及工具验证。精确模型构建号界面未提供。输入为本聊天用户批准的计划、课程大纲、原设计文档和已有源码；追加Hadoop和FaaS由用户明确提出。实际采纳、修订、测试和脱敏记录见docs/AI_RECORD.md。学生独立复核与答辩准备状态未由本会话确认。')
 paragraph(doc,'文档依据为用户课程大纲及原设计文档。技术参考包括Spring Cloud官方兼容说明、Apache Hadoop 3.4.3文档、Fn Project文档、JSON RPC 2.0规范、SkyWalking及Prometheus官方文档；运行结论以本报告证据为准。')
 for url in ['https://spring.io/projects/spring-cloud/','https://hadoop.apache.org/docs/r3.4.3/','https://fnproject.io/tutorials/','https://www.jsonrpc.org/specification','https://skywalking.apache.org/docs/','https://prometheus.io/docs/introduction/overview/']:
     paragraph(doc,url)
-doc.save(out/'03-测试计划与测试报告.docx')
+save(doc,'03-测试计划与测试报告.docx')
 print(json.dumps({'documents':[file.name for file in out.glob('*.docx')],'final':args.final,'codeSha':sha},ensure_ascii=False))

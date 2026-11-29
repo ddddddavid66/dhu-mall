@@ -15,7 +15,7 @@
 | 未采纳 | 原15项方案中排除11和13的范围，被用户明确追加实现要求替代；本机不用K8s |
 | 人工修改 | 未收到用户手工修改新代码的说明；本会话不把AI输出描述为学生已独立复核 |
 | 实际检查 | Maven verify；90项协议检查；16项核心流程；52项报表检查；6项队列故障场景；浏览器；JaCoCo；两类YARN作业；Fn冷启动与回收；链路与告警；详见IMPLEMENTATION |
-| 结果 | 以.runtime实际结果文件为准；CI/CD未成功运行前不得标记完成 |
+| 结果 | 本机16/90/52项HTTP检查与6项消息故障通过；17项技术有实际证据；CI运行46255408521构建与本机CD均成功；本机分支覆盖84.375%，独立CI为85.156% |
 | 分支与提交 | course/v2-17；实际代码提交可由git log核对；没有合并旧main |
 | 脱敏 | 排除随机密码、JWT签名密钥、内部服务密钥、TLS私钥、runner凭据及完整日志；正式文档封面信息仅留本地 |
 
@@ -29,8 +29,8 @@
 | 关键证据 | coverage-result、contracts-result、events-result、reports-result、loadbalancer-result、tracing-result、observe-result、faas-result及batch各result |
 | 当前环境 | Windows Docker Desktop Linux引擎；Ubuntu WSL；系统Java17保留，构建使用项目工具Java21 |
 | 服务状态 | 两类Hadoop维护演示后已恢复商城、搜索、函数和观测；批处理容器停止，卷保留 |
-| 未完成 | 实际CI/CD、Word渲染检查、交付包与最终证据清单 |
+| 交付内容 | 三份正式Word、源码部署包、可执行程序、筛选证据与文件校验；仅存本地忽略目录deliverables |
 | 未执行 | 多机集群、生产支付、真实物流、生产性能压测、外部生产部署；不计入通过 |
 | 既有工作 | 新版首次提交仅包含course-v2和新增工作流；不得覆盖原源码目录或旧main |
-| 下一步 | 观察可信分支CI及本地CD；核对发布digest；生成三份课程Word并逐页检查 |
+| 后续用途 | 学生独立复核与答辩准备；再次批处理应按维护窗口运行，并更新相应证据 |
 | 新决策 | 无需新增业务范围决定；沿用用户已批准的17项方案 |

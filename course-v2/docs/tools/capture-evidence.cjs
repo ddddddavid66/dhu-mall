@@ -41,7 +41,7 @@ async function main(){
       await page.screenshot({path:'.runtime/'+file,fullPage:false});
       records.push({source,date,shopId:'shop1',rows:expected.length,exactValues:true,runId:payload.runId});
     }
-    const grafana=await browser.newContext({viewport:{width:1440,height:1100}});
+    const grafana=await browser.newContext({viewport:{width:1440,height:1400}});
     const auth='Basic '+Buffer.from('course:'+credentials.GRAFANA_PASSWORD).toString('base64');
     await grafana.route('http://localhost:13000/**',route=>route.continue({headers:{...route.request().headers(),Authorization:auth}}));
     const chart=await grafana.newPage();
