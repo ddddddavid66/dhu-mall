@@ -1,0 +1,67 @@
+services:
+  identity:
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50 -javaagent:/agent/skywalking-agent.jar -javaagent:/opt/jacoco.jar=output=tcpserver,address=*,port=6300
+      SW_AGENT_NAME: identity
+      SW_LOGGING_OUTPUT: CONSOLE
+      SW_AGENT_COLLECTOR_BACKEND_SERVICES: oap:11800
+    volumes: ['../.runtime/skywalking-agent:/agent:ro']
+  catalog:
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50 -javaagent:/agent/skywalking-agent.jar -javaagent:/opt/jacoco.jar=output=tcpserver,address=*,port=6300
+      SW_AGENT_NAME: catalog
+      SW_LOGGING_OUTPUT: CONSOLE
+      SW_AGENT_COLLECTOR_BACKEND_SERVICES: oap:11800
+    volumes: ['../.runtime/skywalking-agent:/agent:ro', 'files:/files']
+  trade:
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50 -javaagent:/agent/skywalking-agent.jar -javaagent:/opt/jacoco.jar=output=tcpserver,address=*,port=6300
+      SW_AGENT_NAME: trade
+      SW_LOGGING_OUTPUT: CONSOLE
+      SW_AGENT_COLLECTOR_BACKEND_SERVICES: oap:11800
+    volumes: ['../.runtime/skywalking-agent:/agent:ro']
+  gateway:
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50 -javaagent:/agent/skywalking-agent.jar
+      SW_AGENT_NAME: gateway
+      SW_LOGGING_OUTPUT: CONSOLE
+      SW_AGENT_COLLECTOR_BACKEND_SERVICES: oap:11800
+    volumes: ['../.runtime/skywalking-agent:/agent:ro']
+  oap:
+    image: apache/skywalking-oap-server:10.2.0
+    environment:
+      SW_STORAGE: elasticsearch
+      SW_STORAGE_ES_CLUSTER_NODES: elasticsearch:9200
+      SW_NAMESPACE: course-sw
+      SW_CORE_RECORD_DATA_TTL: '2'
+      JAVA_OPTS: -Xms256m -Xmx512m
+    depends_on: [elasticsearch]
+    networks: [course]
+    mem_limit: 768m
+  skywalking:
+    image: apache/skywalking-ui:10.2.0
+    environment:
+      SW_OAP_ADDRESS: http://oap:12800
+      JAVA_OPTS: -Xms64m -Xmx128m
+    ports: ['127.0.0.1:18090:8080']
+    networks: [course]
+    mem_limit: 256m
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes: ['./prometheus.yml:/etc/prometheus/prometheus.yml:ro', './alerts.yml:/etc/prometheus/alerts.yml:ro', 'prometheus:/prometheus']
+    ports: ['127.0.0.1:19090:9090']
+    networks: [course]
+    mem_limit: 256m
+  grafana:
+    image: grafana/grafana:12.3.0
+    env_file: ../.runtime/secrets.env
+    environment:
+      GF_SECURITY_ADMIN_USER: course
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?use --env-file .runtime/secrets.env}
+    volumes: ['./grafana:/etc/grafana/provisioning:ro', 'grafana:/var/lib/grafana']
+    ports: ['127.0.0.1:13000:3000']
+    networks: [course]
+    mem_limit: 256m
+volumes:
+  prometheus:
+  grafana:

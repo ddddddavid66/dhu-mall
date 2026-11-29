@@ -1,0 +1,117 @@
+name: yueji-v2
+x-business: &business
+  image: ${SERVICE_IMAGE:-yueji-v2-service:0.1}
+  build:
+    context: ..
+    dockerfile: infra/Dockerfile.java
+  env_file: ../.runtime/secrets.env
+  depends_on:
+    mysql:
+      condition: service_healthy
+    registry:
+      condition: service_started
+    redis:
+      condition: service_started
+    rabbitmq:
+      condition: service_healthy
+  networks: [course]
+  mem_limit: 512m
+services:
+  web:
+    image: ${WEB_IMAGE:-yueji-v2-web:0.1}
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+    ports: ['127.0.0.1:18443:443']
+    volumes: ['../.runtime/tls:/etc/nginx/tls:ro']
+    depends_on: [gateway]
+    networks: [course]
+    mem_limit: 128m
+  mysql:
+    image: mysql@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69
+    command: [--log-bin-trust-function-creators=1]
+    env_file: ../.runtime/secrets.env
+    volumes: [mysql:/var/lib/mysql, '../.runtime/init.sql:/docker-entrypoint-initdb.d/init.sql:ro']
+    healthcheck:
+      test: [CMD-SHELL, 'mysqladmin ping -h 127.0.0.1 --silent']
+      interval: 5s
+      retries: 30
+    networks: [course]
+    mem_limit: 768m
+  redis:
+    image: redis:7.4.11
+    env_file: ../.runtime/secrets.env
+    command: [sh, -c, 'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"']
+    volumes: [redis:/data]
+    networks: [course]
+    mem_limit: 128m
+  rabbitmq:
+    image: rabbitmq:4.1.8-management
+    env_file: ../.runtime/secrets.env
+    volumes: [rabbit:/var/lib/rabbitmq, './rabbitmq-enabled-plugins:/etc/rabbitmq/enabled_plugins:ro']
+    ports: ['127.0.0.1:15673:15672']
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, ping]
+      interval: 5s
+      retries: 30
+    networks: [course]
+    mem_limit: 384m
+  registry:
+    image: ${REGISTRY_IMAGE:-yueji-v2-registry:0.1}
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.java
+      args:
+        APP: registry
+    ports: ['127.0.0.1:18761:8761']
+    networks: [course]
+    mem_limit: 384m
+  gateway:
+    image: ${GATEWAY_IMAGE:-yueji-v2-gateway:0.1}
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.java
+      args:
+        APP: gateway
+    depends_on: [registry]
+    ports: ['127.0.0.1:18080:8080']
+    networks: [course]
+    mem_limit: 512m
+  identity:
+    <<: *business
+    environment:
+      APP_ROLE: identity
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50 -javaagent:/opt/jacoco.jar=output=tcpserver,address=*,port=6300
+    ports: ['127.0.0.1:16301:6300']
+  catalog:
+    <<: *business
+    environment:
+      APP_ROLE: catalog
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50 -javaagent:/opt/jacoco.jar=output=tcpserver,address=*,port=6300
+    volumes: [files:/files]
+    ports: ['127.0.0.1:18082:8080', '127.0.0.1:16302:6300']
+  trade:
+    <<: *business
+    environment:
+      APP_ROLE: trade
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50 -javaagent:/opt/jacoco.jar=output=tcpserver,address=*,port=6300
+    ports: ['127.0.0.1:18083:8080', '127.0.0.1:16303:6300']
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.18.8
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: 'false'
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes: [elastic:/usr/share/elasticsearch/data]
+    networks: [course]
+    mem_limit: 1g
+volumes:
+  mysql:
+  redis:
+  rabbit:
+  files:
+  elastic:
+networks:
+  course:
+    name: yueji-v2
+    external: true

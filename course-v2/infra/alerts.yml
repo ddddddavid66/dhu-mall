@@ -1,0 +1,10 @@
+groups:
+  - name: course
+    rules:
+      - alert: CourseServiceDown
+        expr: up{job=~"identity|catalog|trade"} == 0
+        for: 20s
+        labels:
+          severity: warning
+        annotations:
+          summary: '服务 {{ $labels.job }} 指标不可达'

@@ -1,0 +1,49 @@
+name: yueji-v2-batch
+x-hadoop: &hadoop
+  image: apache/hadoop:3.4.3@sha256:127774dadab40ce84df7ac668a7a8c99945688b3fe336f1388f4477ca33e1529
+  user: root
+  environment:
+    JAVA_HOME: /opt/java/openjdk
+    HADOOP_CONF_DIR: /config
+  volumes:
+    - ./hadoop:/config:ro
+    - ../.runtime/batch:/work
+services:
+  namenode:
+    <<: *hadoop
+    hostname: namenode
+    command: [bash, -ec, 'if [ ! -f /data/name/current/VERSION ]; then hdfs namenode -format -nonInteractive; fi; exec hdfs namenode']
+    volumes:
+      - ./hadoop:/config:ro
+      - namenode:/data/name
+    ports: ['127.0.0.1:19870:9870']
+    mem_limit: 512m
+  datanode:
+    <<: *hadoop
+    hostname: datanode
+    command: [hdfs, datanode]
+    volumes:
+      - ./hadoop:/config:ro
+      - datanode:/data/data
+    depends_on: [namenode]
+    mem_limit: 512m
+  resourcemanager:
+    <<: *hadoop
+    hostname: resourcemanager
+    command: [yarn, resourcemanager]
+    ports: ['127.0.0.1:18088:8088']
+    mem_limit: 512m
+  nodemanager:
+    <<: *hadoop
+    hostname: nodemanager
+    command: [yarn, nodemanager]
+    depends_on: [resourcemanager, datanode]
+    mem_limit: 3g
+  client:
+    <<: *hadoop
+    profiles: [tools]
+    command: [bash]
+    mem_limit: 384m
+volumes:
+  namenode:
+  datanode:

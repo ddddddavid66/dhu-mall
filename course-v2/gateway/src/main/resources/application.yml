@@ -1,0 +1,31 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: identity
+              uri: lb://identity
+              predicates:
+                - Path=/api/v1/auth/**,/api/v1/me
+            - id: catalog
+              uri: lb://catalog
+              predicates:
+                - Path=/api/v1/books,/api/v1/search,/api/v1/media/**
+            - id: trade
+              uri: lb://trade
+              predicates:
+                - Path=/api/v1/offers/**,/api/v1/orders/**,/api/v1/seller/**
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://registry:8761/eureka/
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true

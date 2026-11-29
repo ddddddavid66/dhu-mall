@@ -1,0 +1,17 @@
+services:
+  catalog2:
+    image: ${SERVICE_IMAGE:-yueji-v2-service:0.1}
+    env_file: ../.runtime/secrets.env
+    environment:
+      APP_ROLE: catalog
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50
+    volumes: [files:/files]
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      registry:
+        condition: service_started
+    networks: [course]
+    mem_limit: 512m

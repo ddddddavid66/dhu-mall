@@ -1,0 +1,26 @@
+name: yueji-v2-faas
+services:
+  fnserver:
+    image: container-registry.oracle.com/oci_functions/fnserver@sha256:7cfa2a9cd261d4ea797e81c16a356c586dae8a0fe0044673e91c5166612cb212
+    command: [./fnserver]
+    environment:
+      DOCKER_API_VERSION: '1.44'
+      FN_DOCKER_NETWORKS: yueji-v2
+      FN_LOG_LEVEL: info
+      FN_IOFS_PATH: /iofs
+      FN_IOFS_DOCKER_PATH: /var/lib/docker/volumes/yueji-v2-fn-iofs/_data
+    ports: ['127.0.0.1:18081:8080']
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - fn-data:/app/data
+      - fn-iofs:/iofs
+    networks: [course]
+    mem_limit: 512m
+networks:
+  course:
+    name: yueji-v2
+    external: true
+volumes:
+  fn-data:
+  fn-iofs:
+    name: yueji-v2-fn-iofs

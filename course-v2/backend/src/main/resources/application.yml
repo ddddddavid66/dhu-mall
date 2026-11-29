@@ -1,0 +1,44 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: ${APP_ROLE}
+  datasource:
+    url: jdbc:mysql://mysql:3306/course_${APP_ROLE}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+    username: ${APP_ROLE}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+  flyway:
+    locations: classpath:db/${APP_ROLE}
+  data:
+    redis:
+      host: redis
+      password: ${REDIS_PASSWORD}
+  rabbitmq:
+    host: rabbitmq
+    username: course
+    password: ${MQ_PASSWORD}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+app:
+  role: ${APP_ROLE}
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://registry:8761/eureka/
+  instance:
+    prefer-ip-address: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

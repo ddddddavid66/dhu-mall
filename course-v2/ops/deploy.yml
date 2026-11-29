@@ -1,0 +1,50 @@
+---
+- name: Deploy verified Yueji course images
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    course_root: '{{ playbook_dir }}/..'
+  tasks:
+    - name: Check runtime credentials and release manifest exist
+      ansible.builtin.stat:
+        path: '{{ course_root }}/.runtime/{{ item }}'
+      loop: [secrets.env, release.env]
+      register: runtime_files
+    - name: Require explicit prepared deployment input
+      ansible.builtin.assert:
+        that: runtime_files.results | selectattr('stat.exists', 'equalto', false) | list | length == 0
+    - name: Record stable candidate configuration
+      ansible.builtin.copy:
+        content: '{{ lookup("file", course_root + "/.runtime/release.env") }}'
+        dest: '{{ course_root }}/.runtime/deployed-release.env'
+        mode: '0600'
+    - name: Validate Compose configuration
+      ansible.builtin.command:
+        argv: [docker, compose, --env-file, .runtime/secrets.env, --env-file, .runtime/deployed-release.env, -f, infra/compose.yml, config, --quiet]
+        chdir: '{{ course_root }}'
+      changed_when: false
+    - name: Apply candidate images and configuration
+      ansible.builtin.command:
+        argv: [docker, compose, --env-file, .runtime/secrets.env, --env-file, .runtime/deployed-release.env, -f, infra/compose.yml, up, -d, --no-build]
+        chdir: '{{ course_root }}'
+      register: deployment
+      changed_when: deployment.stderr is search('Created|Recreated|Started|Pulled')
+    - name: Wait for business and discovery routing readiness
+      ansible.builtin.uri:
+        url: '{{ item }}'
+        status_code: 200
+      loop:
+        - http://127.0.0.1:18082/actuator/health
+        - http://127.0.0.1:18083/actuator/health
+        - http://127.0.0.1:18080/api/v1/books
+      register: readiness
+      retries: 30
+      delay: 2
+      until: readiness.status == 200
+      changed_when: false
+    - name: Check trade-to-catalog discovery readiness
+      ansible.builtin.command:
+        argv: [python3, scripts/wait-ready.py]
+        chdir: '{{ course_root }}'
+      changed_when: false
